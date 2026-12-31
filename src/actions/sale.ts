@@ -7,7 +7,7 @@ import { englishAuctionAbi } from "../generated/abis/EnglishAuction.js";
 import { saleId as saleIdOf } from "../hashing/ids.js";
 import type { StreamInstance } from "../instance.js";
 import type { WorkRef } from "../reads/work.js";
-import { accountOf, send, type Sent, type StreamClients } from "./shared.js";
+import { accountOf, assertReady, send, type Sent, type StreamClients } from "./shared.js";
 
 function auctionOf(instance: StreamInstance) {
   return { address: instance.addresses.englishAuction, abi: englishAuctionAbi } as const;
@@ -35,6 +35,7 @@ export async function placeBid(
   instance: StreamInstance,
   args: WorkRef & { readonly amount: bigint; readonly recipient?: Address }
 ): Promise<Sent> {
+  await assertReady(clients, instance);
   const id = idOf(instance, args);
   const minimum = await readContract(clients.public, { ...auctionOf(instance), functionName: "minimumBid", args: [id] });
   if (args.amount < minimum) {

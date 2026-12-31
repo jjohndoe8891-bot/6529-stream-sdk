@@ -40,6 +40,7 @@ async function assertPayee(clients: StreamClients, instance: StreamInstance, arg
     }
     return;
   }
+  await assertReady(clients, instance);
   const payout = await readContract(clients.public, { address: instance.addresses.accounts, abi: accountsAbi, functionName: "payoutAddress", args: [payee.artistId] });
   if (!isAddressEqual(caller, payout)) {
     throw new FlowError(

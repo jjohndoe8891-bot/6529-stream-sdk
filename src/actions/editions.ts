@@ -49,6 +49,7 @@ export async function bidEdition(
   if (!Number.isSafeInteger(args.quantity) || args.quantity <= 0) {
     throw new FlowError("INVALID_INPUT", "The quantity is a whole number of at least 1.");
   }
+  await assertReady(clients, instance);
   const price = await readContract(clients.public, { ...on(args), functionName: "stepPrice", args: [args.saleId, BigInt(args.step)] });
   const paid = price * BigInt(args.quantity);
   const sent = await send(clients, instance, {
@@ -78,6 +79,7 @@ export async function raiseEditionBid(
   args: EditionSaleRef & { readonly bidId: bigint; readonly newStep: number }
 ): Promise<Sent & { paid: bigint }> {
   assertAuction(instance, args);
+  await assertReady(clients, instance);
   const current = await readContract(clients.public, { ...on(args), functionName: "bidOf", args: [args.saleId, args.bidId] });
   if (args.newStep <= current.step) throw new FlowError("INVALID_INPUT", "A bid can only be raised to a higher step.");
   const [from, to] = await Promise.all([
