@@ -53,8 +53,9 @@ function concatBytes(parts: readonly Uint8Array[]): Uint8Array {
 function decodeBase64(text: Uint8Array): Uint8Array {
   let ascii = "";
   for (const byte of text) ascii += String.fromCharCode(byte);
-  // RFC 4648 section 4 only: the standard alphabet with padding and no line breaks.
-  if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(ascii)) {
+  // RFC 4648 section 4 only: the standard alphabet with padding and no line breaks. The search
+  // is for a wrong character: a pattern that matches the whole text runs out of stack on a few MB.
+  if (ascii.length % 4 !== 0 || /[^A-Za-z0-9+/]/.test(ascii.replace(/={1,2}$/, ""))) {
     throw new FileVerificationError("The stored bytes are not base64 text.");
   }
   const binary = atob(ascii);
