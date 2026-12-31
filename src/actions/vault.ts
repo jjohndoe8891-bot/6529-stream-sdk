@@ -9,6 +9,7 @@ import { splitLedgerAbi } from "../generated/abis/SplitLedger.js";
 import { stream6529Abi } from "../generated/abis/Stream6529.js";
 import { vaultAddress } from "../hashing/vault.js";
 import { assertInstanceChain, type StreamInstance } from "../instance.js";
+import { orOnRevert } from "../reads/chain.js";
 import { readEarlierRoyaltyVaults, readRoyaltyVault, type RoyaltyVault } from "../reads/vault.js";
 import type { Payee } from "../types.js";
 import { releasing } from "./releases.js";
@@ -202,5 +203,6 @@ export async function collectRoyalties(
   if (!vault.split || !vault.sellerShare) return null;
   if ((args.asset === undefined || isAddressEqual(args.asset, CURRENCY_ETH)) && vault.sellerShare.releasable === 0n) return null;
   const payees = vault.split.payees.map((payee) => payee.listed);
-  return releaseFromVault(clients, instance, { payees, index: vault.sellerShare.index, ...(args.asset ? { asset: args.asset } : {}) });
+  // `releaseFromVault` simulates before it sends, so this refusal means that nothing was sent.
+  return orOnRevert(releaseFromVault(clients, instance, { payees, index: vault.sellerShare.index, ...(args.asset ? { asset: args.asset } : {}) }), null, "NothingToRelease");
 }
