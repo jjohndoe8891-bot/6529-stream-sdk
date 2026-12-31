@@ -52,8 +52,9 @@ Two codes say that a transaction's story did not end with its receipt:
 - `TRANSACTION_REPLACED` (`TransactionReplacedError`): the wallet's user cancelled the pending
   transaction or put a different call in its place. The call did not run. The error holds
   `submittedHash`, `minedHash` and `reason` (`"cancelled"` or `"replaced"`).
-- `ACTION_INCOMPLETE` (`IncompleteActionError`): `storeFile`, `settleEditionSale` or
-  `attestFileComplete` stopped after at least one of its transactions was mined. The error holds
+- `ACTION_INCOMPLETE` (`IncompleteActionError`): `storeFile`, `settleEditionSale`,
+  `attestFileComplete` or `openRecord` stopped after at least one of its transactions was mined.
+  The error holds
   the mined hashes (`transactions`), the contract function that failed (`failedStep`) and the
   failure (`cause`), and `describeError` reads the contract's error name from `cause`. Show the
   mined transactions as done, and call the action again to go on. A release that created its

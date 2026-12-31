@@ -502,8 +502,9 @@ the user cancelled the transaction, or put a different call in its place, the ac
 `TransactionReplacedError` (`TRANSACTION_REPLACED`) with both hashes, because the call did not
 run.
 
-`storeFile`, `settleEditionSale` and `attestFileComplete` send several transactions. When one of
-them fails after an earlier one was mined, the action throws an `IncompleteActionError`
+`storeFile`, `settleEditionSale`, `attestFileComplete` and `openRecord` send several
+transactions. When one of them fails after an earlier one was mined, the action throws an
+`IncompleteActionError`
 (`ACTION_INCOMPLETE`). It holds the hashes mined so far (`transactions`), the contract function
 that failed (`failedStep`) and the failure itself (`cause`). The mined transactions stand. Call
 the action again and it skips what is done. A release that created its vault first throws the

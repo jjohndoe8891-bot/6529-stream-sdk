@@ -22,6 +22,7 @@ import { chainDeadline, isContractRevert, orOnRevert } from "../reads/chain.js";
 import { moveToStreamTypedData, packageAcceptanceTypedData, signingDomains, walletProof } from "../signing/messages.js";
 import type { MediaFile, PackageItem, PartyAcceptance } from "../types.js";
 import { accountOf, assertReady, send, sign, type Sent, type StreamClients } from "./shared.js";
+import { tracked, type Progress } from "./steps.js";
 
 /** How long a signature made by these actions is valid, on the chain's clock, unless said otherwise. */
 const DEFAULT_SIGNATURE_LIFETIME = 3_600;
@@ -400,6 +401,8 @@ async function startedWorkSetup(clients: StreamClients, instance: StreamInstance
  * not sent; and `onChainComplete`, whether the record is complete on chain now. With
  * `completed` null it tells the two reasons apart: true when the record was complete already,
  * false when a file is not stored in full yet and the record cannot be marked.
+ * @throws IncompleteActionError when a step fails after `open` was mined. It carries the hash of
+ * `open`, and a new call goes on from there.
  */
 export async function openRecord(
   clients: StreamClients,
@@ -416,23 +419,27 @@ export async function openRecord(
     assertMediaList(instance.protocol, args.item, args.media);
     opened = await send(clients, instance, { ...facts, functionName: "open", args: [token, args.tokenId, args.item, args.media] });
   }
-  // Read again: someone may have completed it in between, and completion needs every chunk stored.
-  let completed: Sent | null = null;
-  let onChainComplete = (await read()).onChainComplete;
-  if (!onChainComplete) {
-    // The record is open, so the one refusal left is NotOnChainComplete: a media file has chunks to store.
-    const possible = await orOnRevert(
-      simulateContract(clients.public, { ...facts, functionName: "markOnChainComplete", args: [token, args.tokenId], account: accountOf(clients) }),
-      null,
-      "NotOnChainComplete"
-    );
-    if (possible) {
-      completed = await send(clients, instance, { ...facts, functionName: "markOnChainComplete", args: [token, args.tokenId] });
-      // A mined `markOnChainComplete` returns with the record complete, whoever completed it.
-      onChainComplete = true;
+  const progress: Progress = { action: "openRecord", transactions: opened ? [opened.hash] : [], step: null, context: { token, tokenId: args.tokenId } };
+  return tracked(progress, async () => {
+    // Read again: someone may have completed it in between, and completion needs every chunk stored.
+    let completed: Sent | null = null;
+    let onChainComplete = (await read()).onChainComplete;
+    if (!onChainComplete) {
+      // The record is open, so the one refusal left is NotOnChainComplete: a media file has chunks to store.
+      const possible = await orOnRevert(
+        simulateContract(clients.public, { ...facts, functionName: "markOnChainComplete", args: [token, args.tokenId], account: accountOf(clients) }),
+        null,
+        "NotOnChainComplete"
+      );
+      if (possible) {
+        progress.step = "markOnChainComplete";
+        completed = await send(clients, instance, { ...facts, functionName: "markOnChainComplete", args: [token, args.tokenId] });
+        // A mined `markOnChainComplete` returns with the record complete, whoever completed it.
+        onChainComplete = true;
+      }
     }
-  }
-  return { opened, completed, onChainComplete };
+    return { opened, completed, onChainComplete };
+  });
 }
 
 /**

@@ -202,9 +202,9 @@ export class TransactionReplacedError extends StreamSdkError {
  * `transactions` holds the hashes mined before it stopped, and `cause` is the failure that
  * stopped it, unchanged.
  *
- * The mined transactions stand. `storeFile`, `settleEditionSale` and `attestFileComplete` throw
- * this, and each of them skips what is done already when it is called again. A release that
- * created its vault first throws it too: `releaseFromVault`, `releaseFromVaultTo`,
+ * The mined transactions stand. `storeFile`, `settleEditionSale`, `attestFileComplete` and
+ * `openRecord` throw this, and each of them skips what is done already when it is called again.
+ * A release that created its vault first throws it too: `releaseFromVault`, `releaseFromVaultTo`,
  * `releaseSigned` and `collectRoyalties`. The vault stands, and the next call sends the release
  * alone.
  */
@@ -218,15 +218,16 @@ export class IncompleteActionError extends StreamSdkError {
   readonly transactions: readonly Hex[];
   /**
    * The contract function of the transaction that failed (`writeChunk`, `registerManifest`,
-   * `settle`, `attestComplete`, or the release after a vault's creation: `release`, `releaseTo`,
-   * `releaseWithAuthorization`), or null when a read between two transactions failed.
+   * `settle`, `attestComplete`, `markOnChainComplete`, or the release after a vault's creation:
+   * `release`, `releaseTo`, `releaseWithAuthorization`), or null when a read between two
+   * transactions failed.
    */
   readonly failedStep: string | null;
   /**
    * What the action was working on when it stopped. `storeFile`: `fileId`, and `chunkIndex`, the
    * index of the chunk concerned or null for the manifest. `settleEditionSale`: `saleId`.
-   * `attestFileComplete`: `fileId`, `completeThrough` and `chunkCount`. A release: `vault`, the
-   * vault that was created.
+   * `attestFileComplete`: `fileId`, `completeThrough` and `chunkCount`. `openRecord`: `token` and
+   * `tokenId`. A release: `vault`, the vault that was created.
    */
   readonly context: Readonly<Record<string, unknown>>;
   constructor(
