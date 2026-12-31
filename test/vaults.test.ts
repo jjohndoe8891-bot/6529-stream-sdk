@@ -439,3 +439,25 @@ describe("the royalty vaults a work had before the network's share was lowered",
     });
   });
 });
+
+describe("collectRoyalties for an asset other than ETH", () => {
+  const token = address("ee");
+
+  it("answers null when no ETH waits", async () => {
+    const { clients, asked } = setup({ due: 0n });
+    expect(await collectRoyalties(clients, instance, { tokenId: 1n })).toBeNull();
+    expect(asked).toEqual([]);
+  });
+
+  it("releases the asset when some of it waits", async () => {
+    const { clients, requests } = setup();
+    expect(await collectRoyalties(clients, instance, { tokenId: 1n, asset: token })).not.toBeNull();
+    expect(requests.at(-1)).toMatchObject({ functionName: "release", args: [royaltyList, hash("00"), token, BigInt(sellerIndex)] });
+  });
+
+  it("answers null when none of the asset waits", async () => {
+    const { clients, asked } = setup({ due: 0n });
+    expect(await collectRoyalties(clients, instance, { tokenId: 1n, asset: token })).toBeNull();
+    expect(asked).toEqual([]);
+  });
+});
